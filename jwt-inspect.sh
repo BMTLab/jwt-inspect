@@ -182,6 +182,7 @@ function __jwt_decode_part() {
 
   # 1. Calculate required padding
   local -ir remainder=$((${#input_string} % 4))
+
   if [[ $remainder -eq 2 ]]; then
     input_string+='=='
   elif [[ $remainder -eq 3 ]]; then
@@ -248,6 +249,7 @@ function __jwt_format_json() {
 #######################################
 function __jwt_epoch_to_date() {
   local -ir epoch_timestamp="$1"
+
   if date --version > /dev/null 2>&1; then
     # GNU date (Linux)
     date -d "@$epoch_timestamp" '+%Y-%m-%d %H:%M:%S'
@@ -275,6 +277,7 @@ function __jwt_check_dates() {
 
   # 1. Issued At (iat)
   local -r iat_timestamp=$(__jwt_get_json_value "$payload_json" 'iat')
+
   if [[ -n $iat_timestamp && $iat_timestamp != 'null' ]]; then
     local -r iat_date=$(__jwt_epoch_to_date "$iat_timestamp")
     printf '\nIssued At (iat):\n  %s %b%s%b\n' \
@@ -284,6 +287,7 @@ function __jwt_check_dates() {
 
   # 2. Not Before (nbf)
   local -r nbf_timestamp=$(__jwt_get_json_value "$payload_json" 'nbf')
+
   if [[ -n $nbf_timestamp && $nbf_timestamp != 'null' ]]; then
     local -r nbf_date=$(__jwt_epoch_to_date "$nbf_timestamp")
     local -ir nbf_diff=$((current_timestamp - nbf_timestamp))
@@ -298,6 +302,7 @@ function __jwt_check_dates() {
 
   # 3. Expiration (exp)
   local -r exp_timestamp=$(__jwt_get_json_value "$payload_json" 'exp')
+
   if [[ -n $exp_timestamp && $exp_timestamp != 'null' ]]; then
     local -r exp_date=$(__jwt_epoch_to_date "$exp_timestamp")
     local -ir diff=$((exp_timestamp - current_timestamp))
@@ -335,8 +340,10 @@ function __jwt_verify_signature() {
   local -r secret_key="$5"
 
   printf '\nSignature Check:\n'
+
   if ! __jwt_has_cmd openssl; then
     printf '  Warning: openssl not found, cannot verify.\n'
+
     return 0
   fi
 
@@ -346,6 +353,7 @@ function __jwt_verify_signature() {
   if [[ $algorithm != 'HS256' ]]; then
     printf '  Warning: Algorithm %s not supported (only HS256).\n' \
       "$algorithm"
+
     return 0
   fi
 
@@ -367,11 +375,13 @@ function __jwt_verify_signature() {
 
   if [[ $calculated_signature_url == "$signature_base64" ]]; then
     printf '  Status: %bVERIFIED%b\n' "$c_green" "$c_reset"
+
     return 0
   else
     printf '  Status: %bINVALID%b\n' "$c_red" "$c_reset"
     printf '  Expected: %s\n' "$calculated_signature_url"
     printf '  Actual:   %s\n' "$signature_base64"
+
     return 1
   fi
 }
@@ -415,6 +425,7 @@ function __jwt_parse_args() {
         ;;
       -h | --help)
         _help_requested=true
+
         return 0
         ;;
       -*)
@@ -495,6 +506,7 @@ function __jwt_decode_segments() {
   local -n _payload_decoded="$4"
 
   _header_decoded=$(__jwt_decode_part "$header_raw_input")
+
   if [[ -z $_header_decoded ]]; then
     __jwt_error 'Failed to decode Header.' \
       "$JWT_ERR_INVALID_FORMAT" \
@@ -502,6 +514,7 @@ function __jwt_decode_segments() {
   fi
 
   _payload_decoded=$(__jwt_decode_part "$payload_raw_input")
+
   if [[ -z $_payload_decoded ]]; then
     __jwt_error 'Failed to decode Payload.' \
       "$JWT_ERR_INVALID_FORMAT" \
@@ -561,6 +574,7 @@ function __jwt_handle_verification() {
         "$signature_raw_input" \
         "$header_decoded_input" \
         "$secret_key_input"
+
       return "$?"
     fi
   fi
@@ -592,6 +606,7 @@ function jwt-inspect() {
   # 2. Check Help
   if [[ $help_requested == true ]]; then
     __jwt_usage
+
     return 0
   fi
 
@@ -627,6 +642,7 @@ function jwt-inspect() {
 if [[ $JWT_SCRIPT_SOURCED == false ]]; then
   jwt-inspect "$@"
   exit_code=$?
+
   exit "$exit_code"
 fi
 ### End
