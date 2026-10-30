@@ -203,6 +203,12 @@ echo '<token>' | jwt-inspect [-k <secret>]
   * If omitted, the script checks the `JWT_SECRET` environment variable.
 * `-h`, `--help` - Show usage information.
 
+### Colors
+
+Colors go to a terminal only, so a pipe or a file gets plain text.
+Set `NO_COLOR` to a non-empty value to turn them off on a terminal too,
+as [no-color.org](https://no-color.org) asks.
+
 ### Token input
 
 The token can be supplied:

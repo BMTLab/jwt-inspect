@@ -18,6 +18,7 @@
 #     - Compatibility: Supports both GNU date (Linux) and BSD date (macOS).
 #     - Security: Supports HS256 signature verification via OpenSSL.
 #     - Inputs: Accepts secret via flag -k or JWT_SECRET env var.
+#     - Output: Colors on a terminal only; NO_COLOR turns them off.
 #
 #   Security Warning:
 #     Passing the secret key via the -k flag may cause it to be saved
@@ -92,7 +93,11 @@ Description:
 Options:
   -k <secret>  Shared secret key for HMAC signature verification.
                If not provided, checks JWT_SECRET environment variable.
-  -h           Show this help message.
+  -h, --help   Show this help message.
+
+Colors:
+  Colors go to a terminal only, so a pipe or a file gets plain text.
+  Set NO_COLOR to a non-empty value to turn them off on a terminal too.
 
 Security Warning:
   Passing the secret key via -k may be saved in your shell history.
@@ -136,6 +141,23 @@ function __jwt_error() {
 #######################################
 function __jwt_has_cmd() {
   command -v "$1" > /dev/null 2>&1
+}
+
+#######################################
+# Decide whether the report should be colored.
+#
+# Colors go to a terminal only, and NO_COLOR (https://no-color.org)
+# turns them off, so that a pipe, a file or an agent gets plain text.
+# __jwt_format_json hands the same choice on to jq.
+#
+# Globals:
+#   NO_COLOR (read).
+#
+# Returns:
+#   0 to use colors; 1 otherwise.
+#######################################
+function __jwt_should_color() {
+  [[ -z "${NO_COLOR:-}" && -t 1 ]]
 }
 
 #######################################
@@ -229,7 +251,13 @@ function __jwt_format_json() {
   local -r json_input="$1"
 
   if __jwt_has_cmd jq; then
-    echo "$json_input" | jq .
+    if __jwt_should_color; then
+      printf '%s\n' "${json_input}" | jq .
+    else
+      # jq reads NO_COLOR only from 1.7.1 on,
+      # so -M keeps the JSON of an older jq plain too.
+      printf '%s\n' "${json_input}" | jq -M .
+    fi
   elif __jwt_has_cmd python3; then
     echo "$json_input" | python3 -m json.tool
   else
@@ -269,11 +297,15 @@ function __jwt_check_dates() {
   local -r payload_json="$1"
   local -ir current_timestamp=$(date +%s)
 
-  # Local colors
-  local -r c_red='\033[31m'
-  local -r c_green='\033[32m'
-  local -r c_dim='\033[2m'
-  local -r c_reset='\033[0m'
+  # Colors go to a terminal only, as __jwt_should_color decides.
+  local c_red='' c_green='' c_dim='' c_reset=''
+
+  if __jwt_should_color; then
+    c_red='\033[31m'
+    c_green='\033[32m'
+    c_dim='\033[2m'
+    c_reset='\033[0m'
+  fi
 
   # 1. Issued At (iat)
   local -r iat_timestamp=$(__jwt_get_json_value "$payload_json" 'iat')
@@ -368,10 +400,15 @@ function __jwt_verify_signature() {
   local -r calculated_signature_url=$(__jwt_to_base64url \
     "$calculated_signature_standard")
 
-  # Compare
-  local -r c_red='\033[31m'
-  local -r c_green='\033[32m'
-  local -r c_reset='\033[0m'
+  # Compare the signatures.
+  # Colors go to a terminal only, as __jwt_should_color decides.
+  local c_red='' c_green='' c_reset=''
+
+  if __jwt_should_color; then
+    c_red='\033[31m'
+    c_green='\033[32m'
+    c_reset='\033[0m'
+  fi
 
   if [[ $calculated_signature_url == "$signature_base64" ]]; then
     printf '  Status: %bVERIFIED%b\n' "$c_green" "$c_reset"
@@ -532,9 +569,14 @@ function __jwt_decode_segments() {
 function __jwt_print_report() {
   local -r header_json="$1"
   local -r payload_json="$2"
-  local -r c_cyan='\033[36m'
-  local -r c_magenta='\033[35m'
-  local -r c_reset='\033[0m'
+  # Colors go to a terminal only, as __jwt_should_color decides.
+  local c_cyan='' c_magenta='' c_reset=''
+
+  if __jwt_should_color; then
+    c_cyan='\033[36m'
+    c_magenta='\033[35m'
+    c_reset='\033[0m'
+  fi
 
   printf '%b=== JWT Header ===%b\n' "$c_cyan" "$c_reset"
   __jwt_format_json "$header_json"
