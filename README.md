@@ -193,7 +193,7 @@ Basic syntax:
 ```bash
 jwt-inspect [-k <secret>] <token>
 
-echo '<token>' | jwt-inspect [-k <secret>]
+echo '<token>' | jwt-inspect [-k <secret>] -
 ```
 
 ### Options
@@ -219,11 +219,14 @@ The token can be supplied:
    jwt-inspect '<jwt-token-here>'
    ```
 
-2. Via stdin (for example, piping from another command or pasting):
+2. Via stdin, with `-` in place of the token (for example, piping from another command):
 
    ```bash
-   echo '<jwt-token-here>' | jwt-inspect
+   echo '<jwt-token-here>' | jwt-inspect -
    ```
+
+   Without `-`, `jwt-inspect` never reads stdin, and never from a terminal:
+   in cron or CI, stdin may never end, and a read of it would wait forever.
 
 Whitespace characters (spaces, tabs, newlines) are stripped from the token before parsing, so you can safely paste multi-line tokens.
 

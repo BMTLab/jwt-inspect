@@ -17,7 +17,8 @@
 #     - Time Claims: Decodes 'iat' (Issued At) and 'nbf' (Not Before).
 #     - Compatibility: Supports both GNU date (Linux) and BSD date (macOS).
 #     - Security: Supports HS256 signature verification via OpenSSL.
-#     - Inputs: Accepts secret via flag -k or JWT_SECRET env var.
+#     - Inputs: Accepts secret via flag -k or JWT_SECRET env var,
+#       and reads the token from stdin only for the argument -.
 #     - Output: Colors on a terminal only; NO_COLOR turns them off.
 #
 #   Security Warning:
@@ -30,7 +31,7 @@
 # Usage:
 #   jwt-inspect <token>
 #   jwt-inspect <token> -k 'my-secret'
-#   echo '<token>' | jwt-inspect -k 'secret'
+#   echo '<token>' | jwt-inspect -k 'secret' -
 #   export JWT_SECRET='s3cr3t'; jwt-inspect <token>
 #
 # Dependencies:
@@ -84,11 +85,16 @@ jwt-inspect - decode and analyze JSON Web Tokens
 
 Usage:
   jwt-inspect [-k <secret>] <token>
-  echo '<token>' | jwt-inspect [-k <secret>]
+  echo '<token>' | jwt-inspect [-k <secret>] -
 
 Description:
   Decodes the Base64Url encoded parts of a JWT (Header and Payload).
   Can optionally verify HS256 signatures if a secret key is provided.
+
+Arguments:
+  <token>      The token to decode, or - to read it from stdin.
+               jwt-inspect reads stdin for - alone, never from a terminal,
+               since cron and CI may give a stdin that never ends.
 
 Options:
   -k <secret>  Shared secret key for HMAC signature verification.
@@ -424,7 +430,7 @@ function __jwt_verify_signature() {
 }
 
 #######################################
-# Parse CLI arguments and stdin.
+# Parse CLI arguments, and read the token from stdin for -.
 #
 # Arguments:
 #   1: Output nameref for Token (_input_token).
@@ -446,6 +452,7 @@ function __jwt_parse_args() {
   # Default secret from env
   _secret_key="${JWT_SECRET:-}"
   _help_requested=false
+  local is_token_on_stdin=false
 
   while [[ $# -gt 0 ]]; do
     local key="$1"
@@ -465,13 +472,22 @@ function __jwt_parse_args() {
 
         return 0
         ;;
+      -)
+        if [[ -n "${_input_token}" || "${is_token_on_stdin}" == true ]]; then
+          __jwt_error 'Unexpected argument: -' "${JWT_ERR_USAGE}" \
+            || return "$?"
+        fi
+
+        is_token_on_stdin=true
+        shift
+        ;;
       -*)
         __jwt_error "Invalid option: $key" \
           "$JWT_ERR_USAGE" \
           || return "$?"
         ;;
       *)
-        if [[ -z $_input_token ]]; then
+        if [[ -z $_input_token && $is_token_on_stdin == false ]]; then
           _input_token="$1"
           shift
         else
@@ -483,13 +499,21 @@ function __jwt_parse_args() {
     esac
   done
 
-  # Check stdin if no token
-  if [[ -z $_input_token && ! -t 0 ]]; then
-    _input_token=$(cat)
+  # stdin holds the token only when - asks for it: a stdin that is no terminal
+  # is no proof of input, since cron, CI and agents may give one that never ends.
+  if [[ "${is_token_on_stdin}" == true ]]; then
+    if [[ -t 0 ]]; then
+      __jwt_error 'stdin is a terminal: pipe the token into jwt-inspect -.' \
+        "${JWT_ERR_USAGE}" \
+        || return "$?"
+    fi
+
+    # read ends at the end of stdin with status 1, which is no error here.
+    IFS= read -r -d '' _input_token || true
   fi
 
   if [[ -z $_input_token ]]; then
-    __jwt_error 'No token provided. Provide as argument or via pipe.' \
+    __jwt_error 'No token given: pass it as an argument, or pipe it in and pass -.' \
       "$JWT_ERR_USAGE" \
       || return "$?"
   fi
