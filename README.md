@@ -2,7 +2,7 @@
 
 A small Bash CLI and function to decode and inspect JSON Web Tokens (JWT) directly in your terminal.
 
-> It separates the header and payload, pretty‑prints the JSON, inspects time claims (`iat`, `nbf`, `exp`), and can verify HS256 signatures using a shared secret. Everything runs locally on your machine - no tokens are sent to external services.
+> It separates the header and payload, pretty-prints the JSON, inspects time claims (`iat`, `nbf`, `exp`), and can verify HS256 signatures using a shared secret. Everything runs locally on your machine - no tokens are sent to external services.
 
 ---
 
@@ -16,7 +16,7 @@ A small Bash CLI and function to decode and inspect JSON Web Tokens (JWT) direct
 2. **Readable JWT breakdown**
 
    * Decodes Base64Url-encoded header and payload.
-   * Pretty‑prints JSON via `jq` (or Python's `json.tool` as a fallback).
+   * Pretty-prints JSON via `jq` (or Python's `json.tool` as a fallback).
    * Clear sections for:
 
      * `=== JWT Header ===`
@@ -29,7 +29,7 @@ A small Bash CLI and function to decode and inspect JSON Web Tokens (JWT) direct
      * `iat` - Issued At
      * `nbf` - Not Before
      * `exp` - Expiration Time
-   * Prints human‑readable times and simple status information:
+   * Prints human-readable times and simple status information:
 
      * `EXPIRED` / `VALID` for `exp`
      * `Active` / `Not active yet` for `nbf`
@@ -38,7 +38,7 @@ A small Bash CLI and function to decode and inspect JSON Web Tokens (JWT) direct
 4. **Signature verification (HS256)**
 
    * Supports HS256 (`alg: "HS256"`) signature verification using OpenSSL.
-   * Compares the token's signature with a locally computed HMAC‑SHA256.
+   * Compares the token's signature with a locally computed HMAC-SHA256.
    * Shows `Status: VERIFIED` or `Status: INVALID` and prints expected vs actual signature.
 
 5. **Flexible secret input**
@@ -70,7 +70,7 @@ Optional but strongly recommended:
 * `jq` - for pretty JSON formatting and colors
 * `python3` - used as a fallback JSON formatter (`python3 -m json.tool`)
 
-The script is otherwise self‑contained and does not require any external JWT libraries.
+The script is otherwise self-contained and does not require any external JWT libraries.
 
 ---
 
